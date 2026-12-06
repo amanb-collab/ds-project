@@ -1,0 +1,11 @@
+# Compiled programs and object files
+*.exe
+*.out
+*.o
+*.obj
+
+# Build output
+/build/
+
+# Local Visual Studio Code settings
+/.vscode/
