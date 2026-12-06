@@ -8,12 +8,28 @@ A command-line student management project in C++ for a Data Structures Laborator
 - Visual Studio Code or another code editor
 - MSYS2 UCRT64 on Windows, with the GCC package installed
 
+## Get the project
+
+Either clone the repository:
+
+```bash
+git clone https://github.com/amanb-collab/ds-project.git
+cd ds-project
+```
+
+Or use **Code → Download ZIP** on GitHub and extract the archive. If you already have a copy, use `cd` to move into that project's folder before compiling. The terminal prompt should show the project folder name, not `~`.
+
 ## Build and run on Windows with MSYS2 UCRT64
 
-Open the UCRT64 terminal in this project folder and run:
+The commands below use GCC through MSYS2 UCRT64. Any C++17 compiler can be used, though its build and run commands may differ. Open UCRT64 in the project folder, then compile:
 
 ```bash
 g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o student_management.exe
+```
+
+Run the program:
+
+```bash
 ./student_management.exe
 ```
 
