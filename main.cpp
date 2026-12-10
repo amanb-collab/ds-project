@@ -263,505 +263,6 @@ private:
     }
 };
 
-// EVALUATION 2 - Operation history stack data types.
-enum class OperationType {
-    Add,
-    Update,
-    Delete
-};
-
-struct HistoryEntry {
-    OperationType type;
-    string studentId;
-    string studentName;
-    string description;
-};
-
-struct HistoryNode {
-    HistoryEntry data;
-    HistoryNode* next;
-
-    HistoryNode(const HistoryEntry& entry, HistoryNode* nextNode)
-        : data(entry), next(nextNode) {}
-};
-
-// EVALUATION 2 - Linked-node stack for successful student operations.
-class OperationHistory {
-private:
-    HistoryNode* top_;
-    int size_;
-
-public:
-    OperationHistory() : top_(nullptr), size_(0) {}
-
-    OperationHistory(const OperationHistory&) = delete;
-    OperationHistory& operator=(const OperationHistory&) = delete;
-
-    ~OperationHistory() {
-        clear();
-    }
-
-    void push(const HistoryEntry& entry) {
-        top_ = new HistoryNode(entry, top_);
-        ++size_;
-    }
-
-    void pop() {
-        if (isEmpty()) {
-            cout << "No operation history to remove.\n";
-            return;
-        }
-
-        HistoryNode* removed = top_;
-        displayEntry(removed->data);
-        top_ = top_->next;
-        delete removed;
-        --size_;
-        cout << "History entry removed. The student record was not undone.\n";
-    }
-
-    void peek() const {
-        if (isEmpty()) {
-            cout << "No operation history.\n";
-            return;
-        }
-        displayEntry(top_->data);
-    }
-
-    void displayHistory() const {
-        if (isEmpty()) {
-            cout << "No operation history.\n";
-            return;
-        }
-
-        const HistoryNode* current = top_;
-        while (current != nullptr) {
-            displayEntry(current->data);
-            current = current->next;
-        }
-    }
-
-    bool isEmpty() const {
-        return top_ == nullptr;
-    }
-
-    int count() const {
-        return size_;
-    }
-
-    void clear() {
-        while (top_ != nullptr) {
-            HistoryNode* nextNode = top_->next;
-            delete top_;
-            top_ = nextNode;
-        }
-        size_ = 0;
-    }
-
-private:
-    static const char* operationTypeName(OperationType type) {
-        switch (type) {
-        case OperationType::Add:
-            return "ADD";
-        case OperationType::Update:
-            return "UPDATE";
-        case OperationType::Delete:
-            return "DELETE";
-        }
-        return "UNKNOWN";
-    }
-
-    static void displayEntry(const HistoryEntry& entry) {
-        cout << "Operation: " << operationTypeName(entry.type)
-                  << " | Student ID: " << entry.studentId
-                  << " | Name: " << entry.studentName
-                  << " | Description: " << entry.description << '\n';
-    }
-};
-
-// EVALUATION 2 - Linked-node queue for the three allowed service requests.
-enum class RequestType {
-    RegistrationLetter,
-    GpaReport,
-    StudentRecordReport
-};
-
-enum class RequestStatus {
-    Pending,
-    Processed
-};
-
-struct ServiceRequest {
-    int requestId;
-    string studentId;
-    RequestType type;
-    RequestStatus status;
-};
-
-struct RequestNode {
-    ServiceRequest data;
-    RequestNode* next;
-
-    RequestNode(const ServiceRequest& request, RequestNode* nextNode)
-        : data(request), next(nextNode) {}
-};
-
-class ServiceRequestQueue {
-private:
-    RequestNode* front_;
-    RequestNode* rear_;
-    int nextRequestId_;
-    int pendingCount_;
-
-public:
-    ServiceRequestQueue()
-        : front_(nullptr), rear_(nullptr), nextRequestId_(1), pendingCount_(0) {}
-
-    ServiceRequestQueue(const ServiceRequestQueue&) = delete;
-    ServiceRequestQueue& operator=(const ServiceRequestQueue&) = delete;
-
-    ~ServiceRequestQueue() {
-        clear();
-    }
-
-    bool enqueue(const StudentList& students,
-                 const string& studentId,
-                 RequestType type) {
-        if (!students.containsId(studentId) || !isValidRequestType(type)) {
-            return false;
-        }
-
-        const ServiceRequest request{nextRequestId_, studentId, type, RequestStatus::Pending};
-        RequestNode* newNode = new RequestNode(request, nullptr);
-
-        if (rear_ == nullptr) {
-            front_ = newNode;
-            rear_ = newNode;
-        } else {
-            rear_->next = newNode;
-            rear_ = newNode;
-        }
-
-        ++nextRequestId_;
-        ++pendingCount_;
-        return true;
-    }
-
-    void dequeue() {
-        if (isEmpty()) {
-            cout << "No service requests are waiting.\n";
-            return;
-        }
-
-        RequestNode* processed = front_;
-        processed->data.status = RequestStatus::Processed;
-        displayRequest(processed->data);
-        cout << "Request processed successfully.\n";
-
-        front_ = front_->next;
-        if (front_ == nullptr) {
-            rear_ = nullptr;
-        }
-        delete processed;
-        --pendingCount_;
-    }
-
-    void front() const {
-        if (isEmpty()) {
-            cout << "No service requests are waiting.\n";
-            return;
-        }
-        displayRequest(front_->data);
-    }
-
-    void displayRequests() const {
-        if (isEmpty()) {
-            cout << "No service requests are waiting.\n";
-            return;
-        }
-
-        const RequestNode* current = front_;
-        while (current != nullptr) {
-            displayRequest(current->data);
-            current = current->next;
-        }
-    }
-
-    bool isEmpty() const {
-        return front_ == nullptr;
-    }
-
-    int countRequests() const {
-        return pendingCount_;
-    }
-
-    void clear() {
-        while (front_ != nullptr) {
-            RequestNode* nextNode = front_->next;
-            delete front_;
-            front_ = nextNode;
-        }
-        rear_ = nullptr;
-        pendingCount_ = 0;
-    }
-
-private:
-    static bool isValidRequestType(RequestType type) {
-        return type == RequestType::RegistrationLetter
-            || type == RequestType::GpaReport
-            || type == RequestType::StudentRecordReport;
-    }
-
-    static const char* requestTypeName(RequestType type) {
-        switch (type) {
-        case RequestType::RegistrationLetter:
-            return "REGISTRATION_LETTER";
-        case RequestType::GpaReport:
-            return "GPA_REPORT";
-        case RequestType::StudentRecordReport:
-            return "STUDENT_RECORD_REPORT";
-        }
-        return "INVALID_REQUEST_TYPE";
-    }
-
-    static const char* requestStatusName(RequestStatus status) {
-        switch (status) {
-        case RequestStatus::Pending:
-            return "PENDING";
-        case RequestStatus::Processed:
-            return "PROCESSED";
-        }
-        return "INVALID_STATUS";
-    }
-
-    static void displayRequest(const ServiceRequest& request) {
-        cout << "Request ID: " << request.requestId
-                  << " | Student ID: " << request.studentId
-                  << " | Type: " << requestTypeName(request.type)
-                  << " | Status: " << requestStatusName(request.status) << '\n';
-    }
-};
-
-// EVALUATION 3 - BST index stores student IDs, not complete student records.
-struct StudentIdTreeNode {
-    string id;
-    StudentIdTreeNode* left;
-    StudentIdTreeNode* right;
-
-    explicit StudentIdTreeNode(const string& studentId)
-        : id(studentId), left(nullptr), right(nullptr) {}
-};
-
-class StudentIdBST {
-private:
-    StudentIdTreeNode* root_;
-
-public:
-    StudentIdBST() : root_(nullptr) {}
-
-    StudentIdBST(const StudentIdBST&) = delete;
-    StudentIdBST& operator=(const StudentIdBST&) = delete;
-
-    ~StudentIdBST() {
-        clear();
-    }
-
-    bool insert(const string& id) {
-        bool inserted = false;
-        root_ = insertNode(root_, id, inserted);
-        return inserted;
-    }
-
-    bool search(const string& id) const {
-        const StudentIdTreeNode* current = root_;
-        while (current != nullptr) {
-            if (id == current->id) {
-                return true;
-            }
-            current = (id < current->id) ? current->left : current->right;
-        }
-        return false;
-    }
-
-    void displayInorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayInorder(root_);
-        cout << '\n';
-    }
-
-    void displayPreorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayPreorder(root_);
-        cout << '\n';
-    }
-
-    void displayPostorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayPostorder(root_);
-        cout << '\n';
-    }
-
-    bool minimumId(string& idOut) const {
-        if (isEmpty()) {
-            return false;
-        }
-        const StudentIdTreeNode* current = root_;
-        while (current->left != nullptr) {
-            current = current->left;
-        }
-        idOut = current->id;
-        return true;
-    }
-
-    bool maximumId(string& idOut) const {
-        if (isEmpty()) {
-            return false;
-        }
-        const StudentIdTreeNode* current = root_;
-        while (current->right != nullptr) {
-            current = current->right;
-        }
-        idOut = current->id;
-        return true;
-    }
-
-    int count() const {
-        return countNodes(root_);
-    }
-
-    // Height is measured in nodes: an empty tree has height 0, a one-node tree has height 1.
-    int height() const {
-        return heightOf(root_);
-    }
-
-    bool isEmpty() const {
-        return root_ == nullptr;
-    }
-
-    bool deleteById(const string& id) {
-        if (!search(id)) {
-            return false;
-        }
-        root_ = deleteNode(root_, id);
-        return true;
-    }
-
-    void clear() {
-        clearNodes(root_);
-        root_ = nullptr;
-    }
-
-private:
-    static StudentIdTreeNode* insertNode(StudentIdTreeNode* node,
-                                          const string& id,
-                                          bool& inserted) {
-        if (node == nullptr) {
-            inserted = true;
-            return new StudentIdTreeNode(id);
-        }
-
-        if (id < node->id) {
-            node->left = insertNode(node->left, id, inserted);
-        } else if (id > node->id) {
-            node->right = insertNode(node->right, id, inserted);
-        }
-        return node;
-    }
-
-    static void displayInorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        displayInorder(node->left);
-        cout << node->id << ' ';
-        displayInorder(node->right);
-    }
-
-    static void displayPreorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        cout << node->id << ' ';
-        displayPreorder(node->left);
-        displayPreorder(node->right);
-    }
-
-    static void displayPostorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        displayPostorder(node->left);
-        displayPostorder(node->right);
-        cout << node->id << ' ';
-    }
-
-    static int countNodes(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return 0;
-        }
-        return 1 + countNodes(node->left) + countNodes(node->right);
-    }
-
-    static int heightOf(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return 0;
-        }
-        const int leftHeight = heightOf(node->left);
-        const int rightHeight = heightOf(node->right);
-        return 1 + (leftHeight > rightHeight ? leftHeight : rightHeight);
-    }
-
-    static StudentIdTreeNode* minimumNode(StudentIdTreeNode* node) {
-        while (node->left != nullptr) {
-            node = node->left;
-        }
-        return node;
-    }
-
-    static StudentIdTreeNode* deleteNode(StudentIdTreeNode* node, const string& id) {
-        if (node == nullptr) {
-            return nullptr;
-        }
-
-        if (id < node->id) {
-            node->left = deleteNode(node->left, id);
-        } else if (id > node->id) {
-            node->right = deleteNode(node->right, id);
-        } else if (node->left == nullptr) {
-            StudentIdTreeNode* rightChild = node->right;
-            delete node;
-            return rightChild;
-        } else if (node->right == nullptr) {
-            StudentIdTreeNode* leftChild = node->left;
-            delete node;
-            return leftChild;
-        } else {
-            StudentIdTreeNode* successor = minimumNode(node->right);
-            node->id = successor->id;
-            node->right = deleteNode(node->right, successor->id);
-        }
-        return node;
-    }
-
-    static void clearNodes(StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        clearNodes(node->left);
-        clearNodes(node->right);
-        delete node;
-    }
-};
-
 // Shared command-line input helpers used by all three evaluation stages.
 int readInteger(const string& prompt) {
     int value;
@@ -817,29 +318,11 @@ Student readStudentDetails() {
     return student;
 }
 
-// EVALUATION 3 integration: delete the same student from both the list and BST.
-bool deleteStudentById(StudentList& students,
-                      StudentIdBST& studentIndex,
-                      OperationHistory& history,
-                      const string& id) {
-    Student deletedStudent;
-    if (!students.getById(id, deletedStudent) || !students.deleteById(id)) {
-        return false;
-    }
-
-    studentIndex.deleteById(id);
-    history.push({OperationType::Delete, id, deletedStudent.fullName,
-                  "Student record deleted."});
-    return true;
-}
-
-// EVALUATION 1 menu, extended in Evaluations 2 and 3 to update their structures.
-void studentRecordMenu(StudentList& students,
-                       OperationHistory& history,
-                       StudentIdBST& studentIndex) {
+// EVALUATION 1 - Menu for doubly linked list student-record operations.
+void studentRecordMenu(StudentList& students) {
     int choice;
     do {
-        cout << "\n--- Student Record Management ---\n"
+        cout << "\n--- Student Record Management (Evaluation 1) ---\n"
                   << "1. Add student at beginning\n"
                   << "2. Add student at end\n"
                   << "3. Insert student at position\n"
@@ -856,14 +339,7 @@ void studentRecordMenu(StudentList& students,
         case 1: {
             const Student student = readStudentDetails();
             if (students.addToBeginning(student)) {
-                if (studentIndex.insert(student.id)) {
-                    cout << "Student added at the beginning.\n";
-                    history.push({OperationType::Add, student.id, student.fullName,
-                                  "Added at the beginning."});
-                } else {
-                    students.deleteById(student.id);
-                    cout << "Could not add student because the ID already exists in the BST.\n";
-                }
+                cout << "Student added at the beginning.\n";
             } else {
                 cout << "That student ID already exists; no student was added.\n";
             }
@@ -872,14 +348,7 @@ void studentRecordMenu(StudentList& students,
         case 2: {
             const Student student = readStudentDetails();
             if (students.addToEnd(student)) {
-                if (studentIndex.insert(student.id)) {
-                    cout << "Student added at the end.\n";
-                    history.push({OperationType::Add, student.id, student.fullName,
-                                  "Added at the end."});
-                } else {
-                    students.deleteById(student.id);
-                    cout << "Could not add student because the ID already exists in the BST.\n";
-                }
+                cout << "Student added at the end.\n";
             } else {
                 cout << "That student ID already exists; no student was added.\n";
             }
@@ -889,14 +358,7 @@ void studentRecordMenu(StudentList& students,
             const Student student = readStudentDetails();
             const int position = readInteger("Position (1 is the beginning): ");
             if (students.insertAtPosition(student, position)) {
-                if (studentIndex.insert(student.id)) {
-                    cout << "Student inserted at position " << position << ".\n";
-                    history.push({OperationType::Add, student.id, student.fullName,
-                                  "Inserted at position " + to_string(position) + "."});
-                } else {
-                    students.deleteById(student.id);
-                    cout << "Could not add student because the ID already exists in the BST.\n";
-                }
+                cout << "Student inserted at position " << position << ".\n";
             } else {
                 cout << "Could not insert: check the position and make sure the ID is unique.\n";
             }
@@ -934,14 +396,12 @@ void studentRecordMenu(StudentList& students,
 
             if (students.updateById(id, fullName, department, yearOfStudy, gpa)) {
                 cout << "Student information updated.\n";
-                history.push({OperationType::Update, id, fullName,
-                              "Student information updated."});
             }
             break;
         }
         case 8: {
             const string id = readLine("Student ID to delete: ");
-            if (deleteStudentById(students, studentIndex, history, id)) {
+            if (students.deleteById(id)) {
                 cout << "Student deleted.\n";
             } else {
                 cout << "No student found with ID " << id << ".\n";
@@ -959,233 +419,30 @@ void studentRecordMenu(StudentList& students,
     } while (choice != 0);
 }
 
-// EVALUATION 2 menu for the operation-history stack.
-void operationHistoryMenu(OperationHistory& history) {
-    int choice;
-    do {
-        cout << "\n--- Student Operation History ---\n"
-                  << "1. Display history (newest to oldest)\n"
-                  << "2. Peek at newest entry\n"
-                  << "3. Pop newest entry\n"
-                  << "4. Check whether history is empty\n"
-                  << "0. Return to main menu\n";
-        choice = readInteger("Choose an option: ");
-
-        switch (choice) {
-        case 1:
-            history.displayHistory();
-            break;
-        case 2:
-            history.peek();
-            break;
-        case 3:
-            history.pop();
-            break;
-        case 4:
-            cout << (history.isEmpty() ? "History is empty.\n" : "History has entries.\n");
-            break;
-        case 0:
-            break;
-        default:
-            cout << "Invalid menu choice. Choose one of the listed numbers.\n";
-        }
-    } while (choice != 0);
-}
-
-// EVALUATION 2 menu for the student service-request queue.
-void serviceRequestMenu(const StudentList& students, ServiceRequestQueue& requests) {
-    int choice;
-    do {
-        cout << "\n--- Student Service Requests ---\n"
-                  << "1. Create a service request\n"
-                  << "2. Process oldest request\n"
-                  << "3. Display oldest request\n"
-                  << "4. Display all pending requests\n"
-                  << "5. Check whether queue is empty\n"
-                  << "6. Count pending requests\n"
-                  << "0. Return to main menu\n";
-        choice = readInteger("Choose an option: ");
-
-        switch (choice) {
-        case 1: {
-            const string studentId = readLine("Requester student ID: ");
-            cout << "Request type:\n"
-                      << "1. REGISTRATION_LETTER\n"
-                      << "2. GPA_REPORT\n"
-                      << "3. STUDENT_RECORD_REPORT\n";
-            const int typeChoice = readInteger("Choose a request type: ");
-
-            RequestType type = RequestType::RegistrationLetter;
-            if (typeChoice == 1) {
-                type = RequestType::RegistrationLetter;
-            } else if (typeChoice == 2) {
-                type = RequestType::GpaReport;
-            } else if (typeChoice == 3) {
-                type = RequestType::StudentRecordReport;
-            } else {
-                cout << "Invalid request type; no request was created.\n";
-                break;
-            }
-
-            if (requests.enqueue(students, studentId, type)) {
-                cout << "Request added to the waiting queue.\n";
-            } else {
-                cout << "No student found with ID " << studentId
-                          << "; request was rejected.\n";
-            }
-            break;
-        }
-        case 2:
-            requests.dequeue();
-            break;
-        case 3:
-            requests.front();
-            break;
-        case 4:
-            requests.displayRequests();
-            break;
-        case 5:
-            cout << (requests.isEmpty()
-                              ? "The request queue is empty.\n"
-                              : "The request queue has pending requests.\n");
-            break;
-        case 6:
-            cout << "Pending requests: " << requests.countRequests() << '\n';
-            break;
-        case 0:
-            break;
-        default:
-            cout << "Invalid menu choice. Choose one of the listed numbers.\n";
-        }
-    } while (choice != 0);
-}
-
-// EVALUATION 3 menu for BST searches, traversals, statistics, and deletion.
-void studentIndexMenu(StudentList& students,
-                      OperationHistory& history,
-                      StudentIdBST& studentIndex) {
-    int choice;
-    do {
-        cout << "\n--- Student Search and Indexing (BST) ---\n"
-                  << "1. Search for student ID and display full record\n"
-                  << "2. Display inorder traversal\n"
-                  << "3. Display preorder traversal\n"
-                  << "4. Display postorder traversal\n"
-                  << "5. Find minimum student ID\n"
-                  << "6. Find maximum student ID\n"
-                  << "7. Count BST nodes\n"
-                  << "8. Calculate BST height\n"
-                  << "9. Delete student by ID (updates the list and BST)\n"
-                  << "0. Return to main menu\n"
-                  << "(Additions and deletions in Student Record Management update this index.)\n";
-        choice = readInteger("Choose an option: ");
-
-        switch (choice) {
-        case 1: {
-            const string id = readLine("Student ID to search for: ");
-            if (studentIndex.search(id)) {
-                cout << "BST found student ID " << id << ". Full record from the linked list:\n";
-                students.searchById(id);
-            } else {
-                cout << "Student ID " << id << " was not found in the BST.\n";
-            }
-            break;
-        }
-        case 2:
-            cout << "Inorder (ascending ID): ";
-            studentIndex.displayInorder();
-            break;
-        case 3:
-            cout << "Preorder: ";
-            studentIndex.displayPreorder();
-            break;
-        case 4:
-            cout << "Postorder: ";
-            studentIndex.displayPostorder();
-            break;
-        case 5: {
-            string id;
-            if (studentIndex.minimumId(id)) {
-                cout << "Minimum student ID: " << id << '\n';
-            } else {
-                cout << "The student ID tree is empty.\n";
-            }
-            break;
-        }
-        case 6: {
-            string id;
-            if (studentIndex.maximumId(id)) {
-                cout << "Maximum student ID: " << id << '\n';
-            } else {
-                cout << "The student ID tree is empty.\n";
-            }
-            break;
-        }
-        case 7:
-            cout << "BST node count: " << studentIndex.count() << '\n';
-            break;
-        case 8:
-            cout << "BST height (measured in nodes): " << studentIndex.height() << '\n';
-            break;
-        case 9: {
-            const string id = readLine("Student ID to delete: ");
-            if (deleteStudentById(students, studentIndex, history, id)) {
-                cout << "Student deleted from the records and BST index.\n";
-            } else {
-                cout << "No student found with ID " << id << ".\n";
-            }
-            break;
-        }
-        case 0:
-            break;
-        default:
-            cout << "Invalid menu choice. Choose one of the listed numbers.\n";
-        }
-    } while (choice != 0);
-}
-
-// Final integrated application menu. Each evaluation adds to this same program.
 int main() {
     StudentList students;
-    OperationHistory history;
-    ServiceRequestQueue requests;
-    StudentIdBST studentIndex;
     int choice;
 
     do {
         cout << "\n========================================\n"
                   << "       STUDENT MANAGEMENT SYSTEM\n"
+                  << "          EVALUATION 1 ONLY\n"
                   << "========================================\n"
                   << "1. Student Record Management\n"
-                  << "2. Student Operation History\n"
-                  << "3. Student Service Requests\n"
-                  << "4. Student Search and Indexing (BST)\n"
-                  << "5. Display All Student Records\n"
-                  << "6. System Statistics\n"
+                  << "2. Display All Student Records\n"
+                  << "3. Count Students\n"
                   << "0. Exit\n";
         choice = readInteger("Enter your choice: ");
 
         switch (choice) {
         case 1:
-            studentRecordMenu(students, history, studentIndex);
+            studentRecordMenu(students);
             break;
         case 2:
-            operationHistoryMenu(history);
-            break;
-        case 3:
-            serviceRequestMenu(students, requests);
-            break;
-        case 4:
-            studentIndexMenu(students, history, studentIndex);
-            break;
-        case 5:
             students.displayForward();
             break;
-        case 6:
-            cout << "Students: " << students.count() << '\n'
-                      << "Pending requests: " << requests.countRequests() << '\n'
-                      << "History entries: " << history.count() << '\n'
-                      << "BST height: " << studentIndex.height() << '\n';
+        case 3:
+            cout << "Total students: " << students.count() << '\n';
             break;
         case 0:
             cout << "Exiting Student Management System.\n";
