@@ -31,4 +31,31 @@ g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o student_management.exe
 
 Other C++17 compilers may be used with their equivalent build commands. The executable is local and excluded from Git by `.gitignore`.
 
+### If you extracted the ZIP onto your Desktop
+
+If you are unsure of the extracted folder name, open **MSYS2 UCRT64** and run the block below. It searches the Desktop for `main.cpp`, changes into that file's folder, compiles the program, and runs it. Make sure you extracted the ZIP first. The `$USERNAME` variable uses the current Windows account name.
+
+```bash
+if cd "/c/Users/$USERNAME/Desktop" 2>/dev/null; then
+  :
+elif cd "/c/Users/$USERNAME/OneDrive/Desktop" 2>/dev/null; then
+  :
+else
+  echo "Could not find your Desktop folder."
+  exit 1
+fi
+
+project_file="$(find . -type f -name main.cpp -print -quit)"
+
+if [ -z "$project_file" ]; then
+  echo "Could not find main.cpp on the Desktop. Make sure you extracted the ZIP."
+  exit 1
+fi
+
+cd "$(dirname "$project_file")" &&
+echo "Project folder: $PWD" &&
+g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o student_management.exe &&
+./student_management.exe
+```
+
 See [EVALUATION_MAP.md](EVALUATION_MAP.md) for the Evaluation 1 code sections and demonstration checklist. Later evaluation features will be added to this same application when those stages are ready.
