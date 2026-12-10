@@ -15,28 +15,6 @@ struct Student {
     double gpa = 0.0;         // Grade point average
 };
 
-// EVALUATION 2 - Operation history stack data types.
-enum class OperationType {
-    Add,
-    Update,
-    Delete
-};
-
-struct HistoryEntry {
-    OperationType type;
-    string studentId;
-    string studentName;
-    string description;
-};
-
-struct HistoryNode {
-    HistoryEntry data;
-    HistoryNode* next;
-
-    HistoryNode(const HistoryEntry& entry, HistoryNode* nextNode)
-        : data(entry), next(nextNode) {}
-};
-
 // EVALUATION 1 - Each list node stores one student and links to neighbors.
 struct StudentNode {
     Student data;
@@ -285,224 +263,26 @@ private:
     }
 };
 
-// EVALUATION 3 - BST index stores student IDs, not complete student records.
-struct StudentIdTreeNode {
-    string id;
-    StudentIdTreeNode* left;
-    StudentIdTreeNode* right;
-
-    explicit StudentIdTreeNode(const string& studentId)
-        : id(studentId), left(nullptr), right(nullptr) {}
+// EVALUATION 2 - Operation history stack data types.
+enum class OperationType {
+    Add,
+    Update,
+    Delete
 };
 
-class StudentIdBST {
-private:
-    StudentIdTreeNode* root_;
+struct HistoryEntry {
+    OperationType type;
+    string studentId;
+    string studentName;
+    string description;
+};
 
-public:
-    StudentIdBST() : root_(nullptr) {}
+struct HistoryNode {
+    HistoryEntry data;
+    HistoryNode* next;
 
-    StudentIdBST(const StudentIdBST&) = delete;
-    StudentIdBST& operator=(const StudentIdBST&) = delete;
-
-    ~StudentIdBST() {
-        clear();
-    }
-
-    bool insert(const string& id) {
-        bool inserted = false;
-        root_ = insertNode(root_, id, inserted);
-        return inserted;
-    }
-
-    bool search(const string& id) const {
-        const StudentIdTreeNode* current = root_;
-        while (current != nullptr) {
-            if (id == current->id) {
-                return true;
-            }
-            current = (id < current->id) ? current->left : current->right;
-        }
-        return false;
-    }
-
-    void displayInorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayInorder(root_);
-        cout << '\n';
-    }
-
-    void displayPreorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayPreorder(root_);
-        cout << '\n';
-    }
-
-    void displayPostorder() const {
-        if (isEmpty()) {
-            cout << "The student ID tree is empty.\n";
-            return;
-        }
-        displayPostorder(root_);
-        cout << '\n';
-    }
-
-    bool minimumId(string& idOut) const {
-        if (isEmpty()) {
-            return false;
-        }
-        const StudentIdTreeNode* current = root_;
-        while (current->left != nullptr) {
-            current = current->left;
-        }
-        idOut = current->id;
-        return true;
-    }
-
-    bool maximumId(string& idOut) const {
-        if (isEmpty()) {
-            return false;
-        }
-        const StudentIdTreeNode* current = root_;
-        while (current->right != nullptr) {
-            current = current->right;
-        }
-        idOut = current->id;
-        return true;
-    }
-
-    int count() const {
-        return countNodes(root_);
-    }
-
-    // Height is measured in nodes: an empty tree has height 0, a one-node tree has height 1.
-    int height() const {
-        return heightOf(root_);
-    }
-
-    bool isEmpty() const {
-        return root_ == nullptr;
-    }
-
-    bool deleteById(const string& id) {
-        if (!search(id)) {
-            return false;
-        }
-        root_ = deleteNode(root_, id);
-        return true;
-    }
-
-    void clear() {
-        clearNodes(root_);
-        root_ = nullptr;
-    }
-
-private:
-    static StudentIdTreeNode* insertNode(StudentIdTreeNode* node,
-                                          const string& id,
-                                          bool& inserted) {
-        if (node == nullptr) {
-            inserted = true;
-            return new StudentIdTreeNode(id);
-        }
-
-        if (id < node->id) {
-            node->left = insertNode(node->left, id, inserted);
-        } else if (id > node->id) {
-            node->right = insertNode(node->right, id, inserted);
-        }
-        return node;
-    }
-
-    static void displayInorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        displayInorder(node->left);
-        cout << node->id << ' ';
-        displayInorder(node->right);
-    }
-
-    static void displayPreorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        cout << node->id << ' ';
-        displayPreorder(node->left);
-        displayPreorder(node->right);
-    }
-
-    static void displayPostorder(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        displayPostorder(node->left);
-        displayPostorder(node->right);
-        cout << node->id << ' ';
-    }
-
-    static int countNodes(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return 0;
-        }
-        return 1 + countNodes(node->left) + countNodes(node->right);
-    }
-
-    static int heightOf(const StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return 0;
-        }
-        const int leftHeight = heightOf(node->left);
-        const int rightHeight = heightOf(node->right);
-        return 1 + (leftHeight > rightHeight ? leftHeight : rightHeight);
-    }
-
-    static StudentIdTreeNode* minimumNode(StudentIdTreeNode* node) {
-        while (node->left != nullptr) {
-            node = node->left;
-        }
-        return node;
-    }
-
-    static StudentIdTreeNode* deleteNode(StudentIdTreeNode* node, const string& id) {
-        if (node == nullptr) {
-            return nullptr;
-        }
-
-        if (id < node->id) {
-            node->left = deleteNode(node->left, id);
-        } else if (id > node->id) {
-            node->right = deleteNode(node->right, id);
-        } else if (node->left == nullptr) {
-            StudentIdTreeNode* rightChild = node->right;
-            delete node;
-            return rightChild;
-        } else if (node->right == nullptr) {
-            StudentIdTreeNode* leftChild = node->left;
-            delete node;
-            return leftChild;
-        } else {
-            StudentIdTreeNode* successor = minimumNode(node->right);
-            node->id = successor->id;
-            node->right = deleteNode(node->right, successor->id);
-        }
-        return node;
-    }
-
-    static void clearNodes(StudentIdTreeNode* node) {
-        if (node == nullptr) {
-            return;
-        }
-        clearNodes(node->left);
-        clearNodes(node->right);
-        delete node;
-    }
+    HistoryNode(const HistoryEntry& entry, HistoryNode* nextNode)
+        : data(entry), next(nextNode) {}
 };
 
 // EVALUATION 2 - Linked-node stack for successful student operations.
@@ -762,6 +542,226 @@ private:
     }
 };
 
+// EVALUATION 3 - BST index stores student IDs, not complete student records.
+struct StudentIdTreeNode {
+    string id;
+    StudentIdTreeNode* left;
+    StudentIdTreeNode* right;
+
+    explicit StudentIdTreeNode(const string& studentId)
+        : id(studentId), left(nullptr), right(nullptr) {}
+};
+
+class StudentIdBST {
+private:
+    StudentIdTreeNode* root_;
+
+public:
+    StudentIdBST() : root_(nullptr) {}
+
+    StudentIdBST(const StudentIdBST&) = delete;
+    StudentIdBST& operator=(const StudentIdBST&) = delete;
+
+    ~StudentIdBST() {
+        clear();
+    }
+
+    bool insert(const string& id) {
+        bool inserted = false;
+        root_ = insertNode(root_, id, inserted);
+        return inserted;
+    }
+
+    bool search(const string& id) const {
+        const StudentIdTreeNode* current = root_;
+        while (current != nullptr) {
+            if (id == current->id) {
+                return true;
+            }
+            current = (id < current->id) ? current->left : current->right;
+        }
+        return false;
+    }
+
+    void displayInorder() const {
+        if (isEmpty()) {
+            cout << "The student ID tree is empty.\n";
+            return;
+        }
+        displayInorder(root_);
+        cout << '\n';
+    }
+
+    void displayPreorder() const {
+        if (isEmpty()) {
+            cout << "The student ID tree is empty.\n";
+            return;
+        }
+        displayPreorder(root_);
+        cout << '\n';
+    }
+
+    void displayPostorder() const {
+        if (isEmpty()) {
+            cout << "The student ID tree is empty.\n";
+            return;
+        }
+        displayPostorder(root_);
+        cout << '\n';
+    }
+
+    bool minimumId(string& idOut) const {
+        if (isEmpty()) {
+            return false;
+        }
+        const StudentIdTreeNode* current = root_;
+        while (current->left != nullptr) {
+            current = current->left;
+        }
+        idOut = current->id;
+        return true;
+    }
+
+    bool maximumId(string& idOut) const {
+        if (isEmpty()) {
+            return false;
+        }
+        const StudentIdTreeNode* current = root_;
+        while (current->right != nullptr) {
+            current = current->right;
+        }
+        idOut = current->id;
+        return true;
+    }
+
+    int count() const {
+        return countNodes(root_);
+    }
+
+    // Height is measured in nodes: an empty tree has height 0, a one-node tree has height 1.
+    int height() const {
+        return heightOf(root_);
+    }
+
+    bool isEmpty() const {
+        return root_ == nullptr;
+    }
+
+    bool deleteById(const string& id) {
+        if (!search(id)) {
+            return false;
+        }
+        root_ = deleteNode(root_, id);
+        return true;
+    }
+
+    void clear() {
+        clearNodes(root_);
+        root_ = nullptr;
+    }
+
+private:
+    static StudentIdTreeNode* insertNode(StudentIdTreeNode* node,
+                                          const string& id,
+                                          bool& inserted) {
+        if (node == nullptr) {
+            inserted = true;
+            return new StudentIdTreeNode(id);
+        }
+
+        if (id < node->id) {
+            node->left = insertNode(node->left, id, inserted);
+        } else if (id > node->id) {
+            node->right = insertNode(node->right, id, inserted);
+        }
+        return node;
+    }
+
+    static void displayInorder(const StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+        displayInorder(node->left);
+        cout << node->id << ' ';
+        displayInorder(node->right);
+    }
+
+    static void displayPreorder(const StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+        cout << node->id << ' ';
+        displayPreorder(node->left);
+        displayPreorder(node->right);
+    }
+
+    static void displayPostorder(const StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+        displayPostorder(node->left);
+        displayPostorder(node->right);
+        cout << node->id << ' ';
+    }
+
+    static int countNodes(const StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return 0;
+        }
+        return 1 + countNodes(node->left) + countNodes(node->right);
+    }
+
+    static int heightOf(const StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return 0;
+        }
+        const int leftHeight = heightOf(node->left);
+        const int rightHeight = heightOf(node->right);
+        return 1 + (leftHeight > rightHeight ? leftHeight : rightHeight);
+    }
+
+    static StudentIdTreeNode* minimumNode(StudentIdTreeNode* node) {
+        while (node->left != nullptr) {
+            node = node->left;
+        }
+        return node;
+    }
+
+    static StudentIdTreeNode* deleteNode(StudentIdTreeNode* node, const string& id) {
+        if (node == nullptr) {
+            return nullptr;
+        }
+
+        if (id < node->id) {
+            node->left = deleteNode(node->left, id);
+        } else if (id > node->id) {
+            node->right = deleteNode(node->right, id);
+        } else if (node->left == nullptr) {
+            StudentIdTreeNode* rightChild = node->right;
+            delete node;
+            return rightChild;
+        } else if (node->right == nullptr) {
+            StudentIdTreeNode* leftChild = node->left;
+            delete node;
+            return leftChild;
+        } else {
+            StudentIdTreeNode* successor = minimumNode(node->right);
+            node->id = successor->id;
+            node->right = deleteNode(node->right, successor->id);
+        }
+        return node;
+    }
+
+    static void clearNodes(StudentIdTreeNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+        clearNodes(node->left);
+        clearNodes(node->right);
+        delete node;
+    }
+};
+
 // Shared command-line input helpers used by all three evaluation stages.
 int readInteger(const string& prompt) {
     int value;
@@ -959,90 +959,6 @@ void studentRecordMenu(StudentList& students,
     } while (choice != 0);
 }
 
-// EVALUATION 3 menu for BST searches, traversals, statistics, and deletion.
-void studentIndexMenu(StudentList& students,
-                      OperationHistory& history,
-                      StudentIdBST& studentIndex) {
-    int choice;
-    do {
-        cout << "\n--- Student Search and Indexing (BST) ---\n"
-                  << "1. Search for student ID and display full record\n"
-                  << "2. Display inorder traversal\n"
-                  << "3. Display preorder traversal\n"
-                  << "4. Display postorder traversal\n"
-                  << "5. Find minimum student ID\n"
-                  << "6. Find maximum student ID\n"
-                  << "7. Count BST nodes\n"
-                  << "8. Calculate BST height\n"
-                  << "9. Delete student by ID (updates the list and BST)\n"
-                  << "0. Return to main menu\n"
-                  << "(Additions and deletions in Student Record Management update this index.)\n";
-        choice = readInteger("Choose an option: ");
-
-        switch (choice) {
-        case 1: {
-            const string id = readLine("Student ID to search for: ");
-            if (studentIndex.search(id)) {
-                cout << "BST found student ID " << id << ". Full record from the linked list:\n";
-                students.searchById(id);
-            } else {
-                cout << "Student ID " << id << " was not found in the BST.\n";
-            }
-            break;
-        }
-        case 2:
-            cout << "Inorder (ascending ID): ";
-            studentIndex.displayInorder();
-            break;
-        case 3:
-            cout << "Preorder: ";
-            studentIndex.displayPreorder();
-            break;
-        case 4:
-            cout << "Postorder: ";
-            studentIndex.displayPostorder();
-            break;
-        case 5: {
-            string id;
-            if (studentIndex.minimumId(id)) {
-                cout << "Minimum student ID: " << id << '\n';
-            } else {
-                cout << "The student ID tree is empty.\n";
-            }
-            break;
-        }
-        case 6: {
-            string id;
-            if (studentIndex.maximumId(id)) {
-                cout << "Maximum student ID: " << id << '\n';
-            } else {
-                cout << "The student ID tree is empty.\n";
-            }
-            break;
-        }
-        case 7:
-            cout << "BST node count: " << studentIndex.count() << '\n';
-            break;
-        case 8:
-            cout << "BST height (measured in nodes): " << studentIndex.height() << '\n';
-            break;
-        case 9: {
-            const string id = readLine("Student ID to delete: ");
-            if (deleteStudentById(students, studentIndex, history, id)) {
-                cout << "Student deleted from the records and BST index.\n";
-            } else {
-                cout << "No student found with ID " << id << ".\n";
-            }
-            break;
-        }
-        case 0:
-            break;
-        default:
-            cout << "Invalid menu choice. Choose one of the listed numbers.\n";
-        }
-    } while (choice != 0);
-}
-
 // EVALUATION 2 menu for the operation-history stack.
 void operationHistoryMenu(OperationHistory& history) {
     int choice;
@@ -1136,6 +1052,90 @@ void serviceRequestMenu(const StudentList& students, ServiceRequestQueue& reques
         case 6:
             cout << "Pending requests: " << requests.countRequests() << '\n';
             break;
+        case 0:
+            break;
+        default:
+            cout << "Invalid menu choice. Choose one of the listed numbers.\n";
+        }
+    } while (choice != 0);
+}
+
+// EVALUATION 3 menu for BST searches, traversals, statistics, and deletion.
+void studentIndexMenu(StudentList& students,
+                      OperationHistory& history,
+                      StudentIdBST& studentIndex) {
+    int choice;
+    do {
+        cout << "\n--- Student Search and Indexing (BST) ---\n"
+                  << "1. Search for student ID and display full record\n"
+                  << "2. Display inorder traversal\n"
+                  << "3. Display preorder traversal\n"
+                  << "4. Display postorder traversal\n"
+                  << "5. Find minimum student ID\n"
+                  << "6. Find maximum student ID\n"
+                  << "7. Count BST nodes\n"
+                  << "8. Calculate BST height\n"
+                  << "9. Delete student by ID (updates the list and BST)\n"
+                  << "0. Return to main menu\n"
+                  << "(Additions and deletions in Student Record Management update this index.)\n";
+        choice = readInteger("Choose an option: ");
+
+        switch (choice) {
+        case 1: {
+            const string id = readLine("Student ID to search for: ");
+            if (studentIndex.search(id)) {
+                cout << "BST found student ID " << id << ". Full record from the linked list:\n";
+                students.searchById(id);
+            } else {
+                cout << "Student ID " << id << " was not found in the BST.\n";
+            }
+            break;
+        }
+        case 2:
+            cout << "Inorder (ascending ID): ";
+            studentIndex.displayInorder();
+            break;
+        case 3:
+            cout << "Preorder: ";
+            studentIndex.displayPreorder();
+            break;
+        case 4:
+            cout << "Postorder: ";
+            studentIndex.displayPostorder();
+            break;
+        case 5: {
+            string id;
+            if (studentIndex.minimumId(id)) {
+                cout << "Minimum student ID: " << id << '\n';
+            } else {
+                cout << "The student ID tree is empty.\n";
+            }
+            break;
+        }
+        case 6: {
+            string id;
+            if (studentIndex.maximumId(id)) {
+                cout << "Maximum student ID: " << id << '\n';
+            } else {
+                cout << "The student ID tree is empty.\n";
+            }
+            break;
+        }
+        case 7:
+            cout << "BST node count: " << studentIndex.count() << '\n';
+            break;
+        case 8:
+            cout << "BST height (measured in nodes): " << studentIndex.height() << '\n';
+            break;
+        case 9: {
+            const string id = readLine("Student ID to delete: ");
+            if (deleteStudentById(students, studentIndex, history, id)) {
+                cout << "Student deleted from the records and BST index.\n";
+            } else {
+                cout << "No student found with ID " << id << ".\n";
+            }
+            break;
+        }
         case 0:
             break;
         default:
